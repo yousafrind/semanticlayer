@@ -1,0 +1,37 @@
+name: Review
+description: Review one page or item of the semantic layer
+title: "Review: "
+labels: [review]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: Filled in automatically when you use the "Review this page" button.
+    validations:
+      required: true
+  - type: input
+    id: item
+    attributes:
+      label: Item
+      description: Which row, join, table, report or rule you are commenting on (leave empty for the whole page).
+  - type: dropdown
+    id: verdict
+    attributes:
+      label: Verdict
+      options:
+        - Correct
+        - Needs a fix
+        - Delete it
+        - Not sure / question
+    validations:
+      required: true
+  - type: textarea
+    id: correct_value
+    attributes:
+      label: What is correct?
+      description: The right rule or number, and where it comes from (report name, Excel file, month).
+  - type: textarea
+    id: comment
+    attributes:
+      label: Comment

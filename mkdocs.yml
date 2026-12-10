@@ -1,0 +1,22 @@
+site_name: Gourmet semantic layer – review
+repo_url: https://github.com/yousafrind/semanticlayer
+docs_dir: docs
+theme:
+  name: material
+  custom_dir: overrides
+  features:
+    - navigation.sections
+    - search.highlight
+markdown_extensions:
+  - tables
+  - admonition
+nav:
+  - How to review: index.md
+  - Pass 1 – Joins: pass-1-joins.md
+  - Pass 2 – Tables: pass-2-tables.md
+  - Pass 3 – Rules:
+      - Department guide (AGENTS.md): knowledge/AGENTS.md
+      - Business scope: knowledge/gssm-business-scope.md
+      - Geography: knowledge/gssm-geography.md
+      - Views and functions: knowledge/gssm-views-and-functions.md
+      - Report catalogue: knowledge/gssm-report-catalogue.md

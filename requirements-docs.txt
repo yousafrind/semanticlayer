@@ -1,0 +1,4 @@
+# ponytail: pinned below MkDocs 2.0, which removes theme overrides (the review button needs one)
+mkdocs==1.6.1
+mkdocs-material==9.7.7
+pyyaml
