@@ -1,0 +1,45 @@
+-- Stock held at distributions by product type, with the regional (RSM) and area (ASM) managers
+-- Reproduces GSSM report Stock_Distribution (procedure Stock_Distribution)
+-- StockQty = SUM(DistributionStock.ClosingQty) over rows with TransactionDate on or before as_of_date,
+-- exactly as the report does. OPEN: confirm DistributionStock keeps one current row per
+-- distribution and product. If it keeps a row per day this sum overstates stock.
+-- The report's per-employee access filter (getEmployeedistribution_Right) is left out: this returns all distributions.
+-- Active distributions and active products only. zone_id, area_id, distribution_id: 0 means all.
+SELECT
+  R.GTitle AS Region, RSM.EmployeeCode AS RSMID, RSM.EmployeeName AS RSM,
+  A.GTitle AS Area, ASM.EmployeeCode AS ASMID, ASM.EmployeeName AS ASM,
+  T.GTitle AS Territory,
+  DS.DistributionId, D.DistributionCode, D.DistributionName,
+  PT.ProductTypeID, PT.ProductTypeDesc,
+  SUM(DS.ClosingQty) AS StockQty
+FROM Distribution D
+JOIN distribution_BT dbt ON D.DistributionId = dbt.distributionId AND dbt.businessId = {{ business_id }}
+LEFT JOIN DistributionStock DS ON D.DistributionId = DS.DistributionId
+JOIN Products P ON DS.ProductId = P.ProductID
+JOIN products_BT pbt ON P.ProductID = pbt.productId AND pbt.businessId = {{ business_id }}
+JOIN ProductTypes PT ON P.ProductTypeID = PT.ProductTypeID
+JOIN GeographicalArea T ON D.TerritoryID = T.GeoId
+JOIN GeographicalArea A ON T.GeoSuperId = A.GeoId
+JOIN GeographicalArea Z ON A.GeoSuperId = Z.GeoId
+JOIN GeographicalArea R ON Z.GeoSuperId = R.GeoId
+LEFT JOIN (
+  SELECT E.EmployeeCode, E.EmployeeName, GM.GeoId, MAX(GM.EmployeeId) AS EmployeeId
+  FROM GeoMapping GM JOIN Employee E ON GM.EmployeeId = E.EmployeeId
+  WHERE GM.businessId = {{ business_id }} AND GM.Status = 1 AND E.DesignationID = 1
+  GROUP BY E.EmployeeCode, E.EmployeeName, GM.GeoId
+) RSM ON R.GeoId = RSM.GeoId
+LEFT JOIN (
+  SELECT E.EmployeeCode, E.EmployeeName, GM.GeoId, MAX(GM.EmployeeId) AS EmployeeId
+  FROM GeoMapping GM JOIN Employee E ON GM.EmployeeId = E.EmployeeId
+  WHERE GM.businessId = {{ business_id }} AND GM.Status = 1 AND E.DesignationID = 5
+  GROUP BY E.EmployeeCode, E.EmployeeName, GM.GeoId
+) ASM ON A.GeoId = ASM.GeoId
+WHERE R.GeoId = {{ region_id }}
+  AND (Z.GeoId = {{ zone_id }} OR {{ zone_id }} = 0)
+  AND (A.GeoId = {{ area_id }} OR {{ area_id }} = 0)
+  AND (D.DistributionId = {{ distribution_id }} OR {{ distribution_id }} = 0)
+  AND D.ActiveStatus = 1
+  AND P.ActiveStatus = 1
+  AND CAST(DS.TransactionDate AS date) <= '{{ as_of_date }}'
+GROUP BY R.GTitle, RSM.EmployeeCode, RSM.EmployeeName, A.GTitle, ASM.EmployeeCode, ASM.EmployeeName,
+         T.GTitle, DS.DistributionId, D.DistributionCode, D.DistributionName, PT.ProductTypeID, PT.ProductTypeDesc;

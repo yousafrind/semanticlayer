@@ -1,0 +1,42 @@
+-- Primary sale (company to customers) vs primary target for the CURRENT month, by variant and flavour
+-- Reproduces the live logic of GSSM report PrimaryVsTargetAchievment (procedure sp_PrimaryVsTargetAchievment_Sale2023)
+-- Source is SalesSummary_NRP: a current-month snapshot of ERP (NRP) orders, deliveries and targets per customer
+-- and item, matched to GSSM products on Products.ProductCode = item_code. It has no date column: "current month"
+-- is whatever the last load holds. GSSM DeliveryOrderPlant and DistributionPrimaryTarget are NOT used (that code is
+-- disabled in the procedure). Note that Sale_Summary_Regions does use DeliveryOrderPlant for its primary quantity.
+-- National view (region_id = 0 and distribution_id = 0): all ERP customers, products 299 and 300 also excluded.
+-- Region or distribution view: only customers whose code is a GSSM distribution code in that geography.
+-- The report shows targetQTY prorated as current_year_target / total working days * working days elapsed.
+-- this template returns the full-month target in fullMonthTargetQTY.
+SELECT
+  pv.VariantID, pv.VariantDesc + ' ' + pt.ProductTypeDesc AS VariantDesc,
+  pf.FlavourID, pf.FlvDesc,
+  SUM(np.current_year_target) AS fullMonthTargetQTY,
+  SUM(np.c_month_delivered_qty) AS saleQTY,
+  SUM(np.c_month_pending_qty) AS mtdPendingQTY,
+  SUM(np.yesterday_delivered_qty) AS lastDaySale,
+  SUM(np.l_year_month_delivered_qty) AS lastYearSaleQTY,
+  CASE WHEN SUM(np.current_year_target) = 0 THEN NULL
+       ELSE ROUND(100.0 * SUM(np.c_month_delivered_qty) / SUM(np.current_year_target), 1) END AS fullMonthAchievementPct
+FROM SalesSummary_NRP np
+JOIN Products p ON p.ProductCode = np.item_code
+JOIN ProductFlavors pf ON pf.FlavourID = p.FlavourID
+JOIN ProductVariant pv ON p.VariantID = pv.VariantID
+JOIN ProductTypes pt ON pt.ProductTypeID = p.ProductTypeID
+WHERE p.ProductID NOT IN (109, 110, 111, 112, 89, 90, 91, 92, 93, 94, 95, 96, 97, 107, 293, 294, 295, 296)
+  AND (
+    ({{ region_id }} = 0 AND {{ distribution_id }} = 0 AND p.ProductID NOT IN (299, 300))
+    OR np.customer IN (
+      SELECT d.DistributionCode
+      FROM Distribution d
+      JOIN GeographicalArea gt WITH (NOLOCK) ON gt.GeoId = d.TerritoryID
+      JOIN GeographicalArea ga WITH (NOLOCK) ON ga.GeoId = gt.GeoSuperId
+      JOIN GeographicalArea gz WITH (NOLOCK) ON gz.GeoId = ga.GeoSuperId
+      JOIN GeographicalArea gr WITH (NOLOCK) ON gr.GeoId = gz.GeoSuperId
+      WHERE ({{ region_id }} <> 0 OR {{ distribution_id }} <> 0)
+        AND ({{ region_id }} = 0 OR gr.GeoId = {{ region_id }})
+        AND ({{ distribution_id }} = 0 OR d.DistributionId = {{ distribution_id }})
+    )
+  )
+GROUP BY pv.VariantID, pv.VariantDesc, pf.FlavourID, pf.FlvDesc, pt.ProductTypeID, pt.ProductTypeDesc
+ORDER BY CASE pt.ProductTypeID WHEN 1 THEN 1 WHEN 3 THEN 2 WHEN 4 THEN 3 ELSE 99 END, pv.VariantID, pf.FlavourID;

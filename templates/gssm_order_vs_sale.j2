@@ -1,0 +1,55 @@
+-- Orders booked vs delivered (sold) quantity by route, pre-seller and product
+-- Reproduces GSSM report sp_orderVsSaleReport (procedure sp_orderVsSaleReport)
+-- An order is delivered by the OutletSale rows that carry its OrderId, and PendingQTY = ordered - delivered
+-- Orders with OrderStatus 'Z' are excluded, as in the report (meaning of 'Z' not yet confirmed)
+-- Geography filters: 0 means all
+SELECT
+  gv.Region AS region, gv.Zone AS zone, gv.Area AS area, gv.Territory AS territory,
+  d.DistributionCode, d.DistributionName,
+  rm.RouteId, rm.RouteName,
+  pre.EmployeeName AS PreSeller, pre.EmployeeCode AS PreSellerCode,
+  ord.ProductName, ord.ProductCode,
+  COUNT(ord.OutletId) AS orderOutlets,
+  SUM(ord.saleOutlets) AS SaleOutlets,
+  SUM(ord.orderQTY) AS orderQTY,
+  SUM(ord.saleQTY) AS DeliveredQTY,
+  SUM(ord.orderQTY - ISNULL(ord.saleQTY, 0)) AS PendingQTY,
+  ord.OrderDate AS orderDate
+FROM GeographicalAreaView gv
+JOIN Distribution d WITH (NOLOCK) ON d.TerritoryID = gv.TerritoryID
+JOIN distribution_BT dbt WITH (NOLOCK) ON dbt.distributionId = d.DistributionId AND dbt.businessId = {{ business_id }}
+JOIN RouteMaster rm WITH (NOLOCK) ON rm.DistributionId = d.DistributionId
+LEFT JOIN (
+  SELECT e.EmployeeName, e.EmployeeCode, em.RouteId
+  FROM PreSellerRoute em WITH (NOLOCK)
+  JOIN Employee e WITH (NOLOCK) ON e.EmployeeId = em.EmployeeId
+  WHERE em.Status = 1
+) pre ON pre.RouteId = rm.RouteId
+JOIN (
+  SELECT p.ProductCode, od.ProductId, p.ProductName, SUM(od.Quantity) AS orderQTY,
+         om.RouteID, om.OrderDate, om.OrderId, om.OutletId,
+         SUM(ISNULL(sale.saleQTY, 0)) AS saleQTY, COUNT(sale.OrderId) AS saleOutlets
+  FROM OrderMaster om WITH (NOLOCK)
+  JOIN OrderDetail od WITH (NOLOCK) ON od.OrderId = om.OrderId
+  JOIN Products p WITH (NOLOCK) ON p.ProductID = od.ProductId
+  LEFT JOIN (
+    SELECT sd.ProductId, SUM(sd.Quantity) AS saleQTY, s.OrderId
+    FROM OutletSale s WITH (NOLOCK)
+    JOIN OutletSaleDetail sd WITH (NOLOCK) ON sd.OutletSaleId = s.OutletSaleId
+    WHERE s.businessId = {{ business_id }}
+    GROUP BY sd.ProductId, s.OrderId
+  ) sale ON sale.OrderId = om.OrderId AND sale.ProductId = od.ProductId
+  WHERE om.businessId = {{ business_id }}
+    AND om.OrderDate BETWEEN '{{ from_date }}' AND '{{ to_date }}'
+    AND om.OrderStatus <> 'Z'
+  GROUP BY p.ProductCode, od.ProductId, p.ProductName, om.RouteID, om.OrderId, om.OutletId, om.OrderDate
+) ord ON ord.RouteID = rm.RouteId
+WHERE ({{ region_id }} = 0 OR gv.RegionID = {{ region_id }})
+  AND ({{ zone_id }} = 0 OR gv.ZoneID = {{ zone_id }})
+  AND ({{ area_id }} = 0 OR gv.AreaID = {{ area_id }})
+  AND ({{ distribution_id }} = 0 OR d.DistributionId = {{ distribution_id }})
+  AND ({{ route_id }} = 0 OR rm.RouteId = {{ route_id }})
+GROUP BY gv.Region, gv.Zone, gv.Area, gv.Territory, d.DistributionCode, d.DistributionName,
+         rm.RouteId, rm.RouteName, pre.EmployeeName, pre.EmployeeCode, ord.ProductName, ord.ProductCode,
+         dbt.businessId, ord.OrderDate
+ORDER BY ord.OrderDate, gv.Region, gv.Zone, gv.Area;

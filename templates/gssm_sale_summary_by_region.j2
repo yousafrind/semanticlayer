@@ -1,0 +1,59 @@
+-- Secondary and primary sale quantity by region, with the regional manager (RSM)
+-- Reproduces GSSM report Sale_Summary_Regions (procedure Sale_Summary_Regions)
+-- SQty = units sold to outlets (OutletSaleDetail.Quantity) plus free scheme units (OutletSaleScheme.SchemQty)
+-- PQty = units in plant delivery orders approved in the period, excluding ItemID 109-112
+-- NoOfOutlets = outlet-distribution pairs with a sale (as the report counts it)
+-- geo_super_id is the parent of the regions to list (the report passes 0 for all regions)
+SELECT
+  CASE WHEN R.GeoId IN (4, 1296, 2, 1375, 1080) THEN 1
+       WHEN R.GeoId IN (1, 960, 890, 6) THEN 2
+       WHEN R.GeoId IN (5, 831, 7) THEN 3 END AS sorting,
+  R.GeoId AS RegionID,
+  R.GTitle AS Region,
+  ISNULL(M.EmployeeCode, 'N/A') AS EmployeeCode,
+  ISNULL(M.EmployeeName, 'N/A') AS EmployeeName,
+  ROUND(SUM(ISNULL(S.PQty, 0)), 0) AS PQty,
+  ROUND(SUM(ISNULL(S.SQty, 0)), 0) AS SQty,
+  SUM(CASE WHEN S.OutletId > 0 THEN 1 END) AS NoOfOutlets
+FROM Distribution D WITH (NOLOCK)
+JOIN distribution_BT dbt ON dbt.distributionId = D.DistributionId AND dbt.businessId = {{ business_id }}
+JOIN GeographicalArea T WITH (NOLOCK) ON D.TerritoryID = T.GeoId
+JOIN GeographicalArea A WITH (NOLOCK) ON T.GeoSuperId = A.GeoId
+JOIN GeographicalArea Z WITH (NOLOCK) ON A.GeoSuperId = Z.GeoId
+JOIN GeographicalArea R WITH (NOLOCK) ON Z.GeoSuperId = R.GeoId
+LEFT JOIN (
+  SELECT E.EmployeeCode, E.EmployeeName, GM.GeoId, MAX(GM.EmployeeId) AS EmployeeId
+  FROM GeoMapping GM WITH (NOLOCK)
+  JOIN Employee E WITH (NOLOCK) ON GM.EmployeeId = E.EmployeeId
+  WHERE E.EStatus = 1 AND GM.Status = 1 AND E.DesignationID = 1
+  GROUP BY E.EmployeeCode, E.EmployeeName, GM.GeoId
+) M ON R.GeoId = M.GeoId
+LEFT JOIN (
+  SELECT M.OutletId, rm.DistributionId, SUM(Dt.Quantity) AS SQty, 0 AS PQty
+  FROM OutletSale M WITH (NOLOCK)
+  JOIN dbo.fn_Outlets({{ business_id }}) o ON o.OutletId = M.OutletId
+  JOIN OutletSaleDetail Dt WITH (NOLOCK) ON M.OutletSaleId = Dt.OutletSaleId
+  JOIN RouteMaster rm WITH (NOLOCK) ON M.RouteId = rm.RouteId
+  WHERE CAST(M.CreationDate AS date) BETWEEN '{{ from_date }}' AND '{{ to_date }}'
+  GROUP BY M.OutletId, rm.DistributionId
+  UNION ALL
+  SELECT M.OutletId, rm.DistributionId, SUM(Sc.SchemQty) AS SQty, 0 AS PQty
+  FROM OutletSale M WITH (NOLOCK)
+  JOIN OutletSaleScheme Sc WITH (NOLOCK) ON M.OutletSaleId = Sc.OutletSaleId
+  JOIN RouteMaster rm WITH (NOLOCK) ON M.RouteId = rm.RouteId
+  WHERE CAST(M.CreationDate AS date) BETWEEN '{{ from_date }}' AND '{{ to_date }}'
+    AND ISNULL(Sc.SchemQty, 0) > 0
+  GROUP BY M.OutletId, rm.DistributionId
+  UNION ALL
+  SELECT 0 AS OutletId, P.DistributionID, 0 AS SQty, SUM(Pd.Qty) AS PQty
+  FROM DeliveryOrderPlant P WITH (NOLOCK)
+  JOIN DeliveryOrderPlantDtl Pd WITH (NOLOCK) ON P.DOID = Pd.DOID
+  WHERE Pd.ItemID NOT IN (109, 110, 111, 112)
+    AND CAST(P.ApprovalDate AS date) BETWEEN '{{ from_date }}' AND '{{ to_date }}'
+    AND P.businessId = {{ business_id }}
+  GROUP BY P.DistributionID
+) S ON D.DistributionId = S.DistributionId
+WHERE R.GeoSuperId = {{ geo_super_id }}
+GROUP BY R.GeoId, R.GTitle, M.EmployeeCode, M.EmployeeName
+HAVING ROUND(SUM(ISNULL(S.SQty, 0)), 0) > 0 OR ROUND(SUM(ISNULL(S.PQty, 0)), 0) > 0
+ORDER BY sorting, R.GeoId;

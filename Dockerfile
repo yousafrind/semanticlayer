@@ -7,6 +7,7 @@ COPY studio studio
 COPY AGENTS.md AGENTS.md
 COPY knowledge knowledge
 COPY subject subject
+COPY templates templates
 ENV STUDIO_DB=/data/studio.db
 VOLUME /data
 EXPOSE 8090

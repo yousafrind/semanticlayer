@@ -28,6 +28,7 @@ KINDS = {
     'rule': ['source_file'],
     'report': ['procedure', 'area', 'parameters', 'main_tables', 'notes'],
     'metric': ['expression', 'time_column', 'unit', 'source_report', 'test_month', 'expected_value'],
+    'template': ['file', 'source_report', 'parameters'],
     'note': [],
 }
 STATUSES = ['idea', 'discuss', 'draft', 'agreed', 'built', 'rejected']

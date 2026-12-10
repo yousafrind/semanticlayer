@@ -1,0 +1,54 @@
+-- Secondary sale (distributions to outlets) vs secondary target for one month, by variant and flavour
+-- Core of GSSM report SecondaryVsTargetAchievment (procedure sp_SecondaryVsTargetAchievment)
+-- Secondary sale = OutletSaleDetail.Quantity on OutletSale rows created in the month, active products,
+-- excluding ProductID 299 and 300 (as the report does)
+-- Secondary target = DistributionTargetDetail.Quantity on targets with TargetMonth = first day of the month and TargetStatus = 1
+-- Differences from the report: the report is month-to-date with the target prorated by working days, and it
+-- ADDS ERP (NRP) sales and targets for customers that are not GSSM distributions (table SalesSummary_NRP,
+-- matched on Products.ProductCode = item_code). This template is the GSSM part only.
+-- month_start is the first day of the month, e.g. 2026-11-01. Geography filters: 0 means all.
+WITH geo AS (
+  SELECT d.DistributionId
+  FROM Distribution d WITH (NOLOCK)
+  JOIN GeographicalArea gt WITH (NOLOCK) ON gt.GeoId = d.TerritoryID
+  JOIN GeographicalArea ga WITH (NOLOCK) ON ga.GeoId = gt.GeoSuperId
+  JOIN GeographicalArea gz WITH (NOLOCK) ON gz.GeoId = ga.GeoSuperId
+  JOIN GeographicalArea gr WITH (NOLOCK) ON gr.GeoId = gz.GeoSuperId
+  WHERE ({{ region_id }} = 0 OR gr.GeoId = {{ region_id }})
+    AND ({{ zone_id }} = 0 OR gz.GeoId = {{ zone_id }})
+    AND ({{ area_id }} = 0 OR ga.GeoId = {{ area_id }})
+    AND ({{ distribution_id }} = 0 OR d.DistributionId = {{ distribution_id }})
+),
+sale AS (
+  SELECT od.ProductId, SUM(od.Quantity) AS saleQTY, COUNT(DISTINCT os.OutletId) AS outlets
+  FROM OutletSale os WITH (NOLOCK)
+  JOIN geo ON geo.DistributionId = os.DistributionId
+  JOIN OutletSaleDetail od WITH (NOLOCK) ON os.OutletSaleId = od.OutletSaleId
+  WHERE CAST(os.CreationDate AS date) BETWEEN '{{ month_start }}' AND EOMONTH('{{ month_start }}')
+    AND os.businessId = {{ business_id }}
+  GROUP BY od.ProductId
+),
+target AS (
+  SELECT od.ProductId, SUM(od.Quantity) AS targetQTY
+  FROM DistributionTarget os WITH (NOLOCK)
+  JOIN geo ON geo.DistributionId = os.DistributionId
+  JOIN DistributionTargetDetail od WITH (NOLOCK) ON os.DistributionTargetId = od.DistributionTargetId
+  WHERE os.TargetMonth = '{{ month_start }}' AND os.TargetStatus = 1
+  GROUP BY od.ProductId
+)
+SELECT
+  pv.VariantID, pv.VariantDesc + ' ' + pt.ProductTypeDesc AS VariantDesc,
+  pf.FlavourID, pf.FlvDesc,
+  SUM(ISNULL(t.targetQTY, 0)) AS targetQTY,
+  SUM(ISNULL(s.saleQTY, 0)) AS saleQTY,
+  CASE WHEN SUM(ISNULL(t.targetQTY, 0)) = 0 THEN NULL
+       ELSE ROUND(100.0 * SUM(ISNULL(s.saleQTY, 0)) / SUM(t.targetQTY), 1) END AS achievementPct
+FROM Products p WITH (NOLOCK)
+JOIN ProductFlavors pf ON pf.FlavourID = p.FlavourID
+JOIN ProductVariant pv ON pv.VariantID = p.VariantID AND pv.businessId = {{ business_id }}
+JOIN ProductTypes pt ON pt.ProductTypeID = p.ProductTypeID
+LEFT JOIN sale s ON s.ProductId = p.ProductID AND p.ActiveStatus = 1 AND p.ProductID NOT IN (299, 300)
+LEFT JOIN target t ON t.ProductId = p.ProductID
+GROUP BY pv.VariantID, pv.VariantDesc, pt.ProductTypeDesc, pf.FlavourID, pf.FlvDesc
+HAVING SUM(ISNULL(t.targetQTY, 0)) > 0 OR SUM(ISNULL(s.saleQTY, 0)) > 0
+ORDER BY pv.VariantID, pf.FlavourID;

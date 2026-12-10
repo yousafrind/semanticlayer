@@ -1,7 +1,7 @@
 """Admin commands for Semantic Studio.
 
   python studio/manage.py adduser USERNAME [--name "Full Name"] [--admin]   (asks for the password)
-  python studio/manage.py seed [--force]     load passes 1-3 from this repo (once, into an empty studio)
+  python studio/manage.py seed     add pass outputs from this repo that the studio does not have yet (rerun after each pass)
 """
 import argparse
 import getpass
@@ -9,18 +9,29 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
-from app import add_user, connect, create_item  # noqa: E402
+from app import add_user, connect, create_item as _create  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 MODEL = REPO / 'subject/semantic_models/gssm_sql_server_replica/gssm_core.yml'
 
 
 def seed(c):
+    """Add every pass output that is not in the studio yet (matched on type + title). Safe to rerun after each pass."""
+    have = {(r[0], r[1]) for r in c.execute('select kind, title from items')}
+    added = Counter()
+
+    def create_item(_c, kind, title, body='', fields=None):
+        if (kind, title) not in have:
+            _create(_c, kind, title, body, fields)
+            have.add((kind, title))
+            added[kind] += 1
+
     m = yaml.safe_load(MODEL.read_text())['semantic_model'][0]
     rels = m['relationships']
     for d in m['datasets']:
@@ -58,8 +69,16 @@ def seed(c):
             cells = [x.strip() for x in line.strip('|').split('|')]
             create_item(c, 'report', cells[0], '', {'procedure': cells[1].strip('`'), 'area': area, 'parameters': cells[2],
                                                     'main_tables': cells[3], 'notes': cells[4]})
+    for f in sorted((REPO / 'templates').glob('*.j2')):
+        text = f.read_text()
+        notes = [ln[2:].strip() for ln in text.splitlines() if ln.startswith('--')]
+        sql = '\n'.join(ln for ln in text.splitlines() if not ln.startswith('--'))
+        report = re.search(r'GSSM report (\w+)', text)
+        create_item(c, 'template', notes[0], ''.join('- ' + n + '\n' for n in notes[1:]) + '\n```sql\n' + sql.strip() + '\n```',
+                    {'file': f'templates/{f.name}', 'source_report': report.group(1) if report else '',
+                     'parameters': ', '.join(dict.fromkeys(re.findall(r'{{\s*(\w+)\s*}}', text)))})
     c.commit()
-    print(dict(c.execute('select kind, count(*) from items group by kind').fetchall()))
+    print('added', dict(added) or 'nothing new')
 
 
 def main():
@@ -69,8 +88,7 @@ def main():
     a.add_argument('username')
     a.add_argument('--name')
     a.add_argument('--admin', action='store_true')
-    s = sub.add_parser('seed')
-    s.add_argument('--force', action='store_true')
+    sub.add_parser('seed')
     args = p.parse_args()
     c = connect()
     if args.cmd == 'adduser':
@@ -80,8 +98,6 @@ def main():
         add_user(c, args.username, pw, args.name, args.admin)
         print('added', args.username)
     elif args.cmd == 'seed':
-        if c.execute('select count(*) from items').fetchone()[0] and not args.force:
-            sys.exit('studio already has items; use --force to add the seed again')
         seed(c)
 
 

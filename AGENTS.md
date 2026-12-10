@@ -16,6 +16,10 @@ match them before writing new logic.
    Outlet, as in `knowledge/gssm-geography.md`, or `GeographicalAreaView`.
 4. **Use the known joins.** Relationships in `gssm_core` come from production reports; prefer
    them to joins guessed from column names.
+5. **Use the report definitions.** `knowledge/gssm-sales-definitions.md` says how reports count
+   secondary and primary sale, targets, orders and stock. For those five reports, start from the
+   matching SQL template. Primary sale has two sources (GSSM delivery orders vs the ERP snapshot
+   `SalesSummary_NRP`): say which one you used.
 
 ## SQL conventions
 
@@ -36,4 +40,6 @@ match them before writing new logic.
 
 - Which `businessId` is A1 Beverages and which is A2 Bakery.
 - Definitions of `fn_Outlets`, `GeographicalAreaView`, `OutletMapView`.
+- Which primary-sale source is official; what `OrderStatus` codes mean; whether
+  `DistributionStock` keeps one row per day.
 - No verified metrics yet: compute from reference SQL and report logic.

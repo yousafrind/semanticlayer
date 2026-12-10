@@ -5,7 +5,25 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const KIND_LABEL = { table: 'Table', join: 'Join', rule: 'Rule', report: 'Report', metric: 'Metric', note: 'Note' };
+const KIND_LABEL = { table: 'Table', join: 'Join', rule: 'Rule', report: 'Report', metric: 'Metric', template: 'SQL template', note: 'Note' };
+// starter diagrams for people who do not know Mermaid: pick one, then edit the words
+const DIAGRAMS = {
+  'Process flow': 'flowchart LR\n  A[Order booked] --> B{Stock available?}\n  B -- Yes --> C[Loaded on van]\n  B -- No --> D[Order pending]\n  C --> E[Delivered to outlet]',
+  'Who does what (sequence)': 'sequenceDiagram\n  participant PreSeller\n  participant Distribution\n  participant Outlet\n  PreSeller->>Outlet: Books order\n  PreSeller->>Distribution: Sends order\n  Distribution->>Outlet: Delivers and invoices',
+  'Tables and links (ER)': 'erDiagram\n  OutletSale ||--o{ OutletSaleDetail : "OutletSaleId"\n  RouteMaster ||--o{ OutletSale : "RouteId"',
+  'Brainstorm (mind map)': 'mindmap\n  root((Net sales))\n    Gross sale\n    Trade discount\n    Returns\n    Free scheme units',
+  'Timeline': 'timeline\n  title Month close\n  Day 1 : Targets loaded\n  Day 2-30 : Daily sales\n  Day 31 : Achievement review',
+};
+const diagramPicker = () => `<select class="dpick"><option value="">+ Insert diagram…</option>${Object.keys(DIAGRAMS).map(k => `<option>${esc(k)}</option>`).join('')}</select>`;
+function wireDiagramPicker(sel, ta, after) {
+  sel.onchange = () => {
+    if (!sel.value) return;
+    const snip = '\n```mermaid\n' + DIAGRAMS[sel.value] + '\n```\n';
+    const at = ta.selectionStart ?? ta.value.length;
+    ta.value = ta.value.slice(0, at) + snip + ta.value.slice(at);
+    sel.value = ''; ta.focus(); after && after();
+  };
+}
 const VERDICT_LABEL = { correct: 'Correct', 'needs-fix': 'Needs fix', delete: 'Delete it', question: 'Question' };
 let ME = null, META = null, cy = null;
 
@@ -143,7 +161,7 @@ async function viewItem(id, editing = false) {
         : (it.fields[k] !== undefined && it.fields[k] !== '' ? `<div><span class="muted">${esc(k)}</span><b>${esc(it.fields[k])}</b></div>` : '')).join('')}
         ${editing ? `<button class="btn link" id="addf">+ field</button>` : ''}</div>
       ${editing ? `<div class="editor"><textarea id="e-body" spellcheck="true">${esc(it.body)}</textarea><div class="md preview" id="pv"></div></div>
-        <p class="muted small">Markdown. <code>[[Page title]]</code> links pages; a <code>\`\`\`mermaid</code> block draws a diagram.</p>`
+        <p class="muted small">${diagramPicker()} Markdown. <code>[[Page title]]</code> links pages; a <code>\`\`\`mermaid</code> block draws a diagram.</p>`
         : `<div class="md" id="body"></div>`}
       <div id="history"></div>
     </section>
@@ -172,6 +190,7 @@ async function viewItem(id, editing = false) {
     const ta = $('#e-body'), pv = $('#pv');
     const preview = debounce(() => renderMd(pv, ta.value), 400);
     ta.oninput = preview; preview();
+    wireDiagramPicker($('.dpick'), ta, preview);
     $('#addf').onclick = () => { const k = prompt('Field name'); if (k) $('#addf').insertAdjacentHTML('beforebegin', `<label>${esc(k)}<input data-k="${esc(k)}"></label>`); };
     $('#cancel').onclick = () => viewItem(id);
     $('#save').onclick = async () => {
@@ -210,7 +229,9 @@ async function viewNew(q) {
     <label>Type<select name="kind">${Object.keys(META.kinds).map(k => `<option value="${k}" ${k === kind ? 'selected' : ''}>${KIND_LABEL[k]}</option>`).join('')}</select></label>
     <label>Title<input name="title" required value="${esc(q.get('title') || '')}" autofocus></label>
     <label>Content (Markdown, optional)<textarea name="body" rows="8" placeholder="Idea, rule, question, diagram…"></textarea></label>
+    <p>${diagramPicker()}</p>
     <button class="btn primary">Create</button></form>`;
+  wireDiagramPicker($('.dpick'), $('#nf textarea'));
   $('#nf').onsubmit = async e => {
     e.preventDefault();
     const r = await api('POST', '/api/items', Object.fromEntries(new FormData(e.target)));
