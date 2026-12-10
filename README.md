@@ -6,6 +6,7 @@ procedures. The layout matches a Datus / Data Wiz `kb/` folder, so each store ca
 copied into a department's staging folder and approved as is.
 
 ```
+AGENTS.md                          department guide, read first in every chat
 knowledge/                         business facts (Markdown)
 subject/semantic_models/<ds>/      datasets, relationships, metrics (YAML)
 subject/sql_summaries/             reference SQL (question + SQL)
@@ -27,8 +28,8 @@ for a fixed test month before they are marked `verified`.
 |---|---|---|---|
 | 1 | `evidence/gssm_joins.csv` | joins in the 363 GSSM report procedures | done |
 | 2 | `subject/semantic_models/gssm_sql_server_replica/gssm_core.yml` | tables the reports use, live columns, pass 1 joins | done |
-| 3 | `knowledge/` + department `AGENTS.md` | business scope (`_BT` tables), views, report catalogue | next |
-| 4 | `templates/` | top report procedures | |
+| 3 | `knowledge/` + department `AGENTS.md` | business scope (`_BT` tables), geography, views, report catalogue | done |
+| 4 | `templates/` | top report procedures | next |
 | 5 | `subject/sql_summaries/` | top reports at a fixed month | |
 | 6 | metrics | one per top report | |
 | 7 | gauntlet | report outputs for the test month | |
@@ -45,6 +46,9 @@ so they stay out of git):
 python3 scripts/mine_joins.py raw/procedure_sql raw/semantic_raw.db evidence/gssm_joins.csv
 python3 scripts/build_gssm_model.py raw/procedure_sql raw/semantic_raw.db evidence/gssm_joins.csv \
         subject/semantic_models/gssm_sql_server_replica/gssm_core.yml
+python3 scripts/build_catalogue.py raw/procedure_sql raw/semantic_raw.db knowledge/gssm-report-catalogue.md
 ```
+
+`AGENTS.md` and the other `knowledge/` files are written by hand from the same evidence.
 
 Requires Python 3 and PyYAML.
