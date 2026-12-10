@@ -1,0 +1,4 @@
+raw/
+.git/
+**/studio.db*
+**/__pycache__/

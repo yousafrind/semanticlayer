@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Semantic Studio</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header id="top" hidden>
+    <a class="brand" href="#/">Semantic Studio</a>
+    <nav>
+      <a href="#/" data-nav="explore">Explore</a>
+      <a href="#/graph" data-nav="graph">Graph</a>
+      <a href="#/board" data-nav="board">Board</a>
+      <a href="#/activity" data-nav="activity">Activity</a>
+      <a href="#/export" data-nav="export">Export</a>
+      <a href="#/users" data-nav="users" id="nav-users" hidden>Users</a>
+    </nav>
+    <input id="search" type="search" placeholder="Search everything…">
+    <a class="btn primary" href="#/new">+ New</a>
+    <span id="who"></span>
+    <button class="btn link" id="logout">Sign out</button>
+  </header>
+  <main id="app"></main>
+  <div id="toast" hidden></div>
+  <script src="/static/vendor/purify.min.js"></script>
+  <script src="/static/vendor/marked.umd.js"></script>
+  <script src="/static/vendor/mermaid.min.js"></script>
+  <script src="/static/vendor/cytoscape.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

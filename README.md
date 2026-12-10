@@ -13,6 +13,7 @@ subject/sql_summaries/             reference SQL (question + SQL)
 templates/                         parameterised SQL (Jinja2)
 evidence/                          what each pass was built from (not loaded into Datus)
 scripts/                           the pass scripts
+studio/                            Semantic Studio, the shared editing workspace
 raw/                               source dumps, NOT in git (see below)
 ```
 
@@ -52,3 +53,27 @@ python3 scripts/build_catalogue.py raw/procedure_sql raw/semantic_raw.db knowled
 `AGENTS.md` and the other `knowledge/` files are written by hand from the same evidence.
 
 Requires Python 3 and PyYAML.
+
+## Semantic Studio (shared workspace)
+
+`studio/` is a small web app for business people and analysts to build the layer together:
+explore every table, join, rule, report and metric; edit with Markdown (Mermaid diagrams,
+`[[page]]` links); comment, flag and give verdicts; brainstorm on a Kanban board; browse
+tables and joins as a graph. Every save is a revision and can be restored. The admin ticks
+items "Pick for Claude" and downloads them from **Export** as one Markdown bundle, which is
+turned into Datus files here.
+
+Run it on a Gourmet server (needs Docker; no internet needed after the image is built):
+
+```
+git clone https://github.com/yousafrind/semanticlayer && cd semanticlayer && git checkout build
+docker compose up -d --build
+docker compose exec studio python manage.py seed                       # once: loads passes 1-3
+docker compose exec studio python manage.py adduser yousaf --admin     # asks for a password
+```
+
+Open `http://<server>:8090`. Add more people from **Users** (admins) or with `adduser`.
+The data lives in one SQLite file in the `studio-data` volume: back it up.
+Without Docker: `pip install -r studio/requirements.txt`, then from `studio/`:
+`python manage.py seed`, `python manage.py adduser NAME --admin`,
+`uvicorn app:app --host 0.0.0.0 --port 8090`. Check: `python studio/test_app.py`.

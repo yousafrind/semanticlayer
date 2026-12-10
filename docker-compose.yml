@@ -1,0 +1,10 @@
+services:
+  studio:
+    build: .
+    ports:
+      - "8090:8090"
+    volumes:
+      - studio-data:/data      # the SQLite database: back this up
+    restart: unless-stopped
+volumes:
+  studio-data:
