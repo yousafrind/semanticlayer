@@ -1,8 +1,0 @@
-{% extends "base.html" %}
-
-{% block content %}
-  <a class="md-button md-button--primary" style="float: right"
-     href="{{ config.repo_url }}/issues/new?template=review.yml&title={{ ('Review: ' ~ page.title) | urlencode }}&page={{ page.url | urlencode }}"
-     target="_blank" rel="noopener">Review this page</a>
-  {{ super() }}
-{% endblock %}

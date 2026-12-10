@@ -52,23 +52,3 @@ python3 scripts/build_catalogue.py raw/procedure_sql raw/semantic_raw.db knowled
 `AGENTS.md` and the other `knowledge/` files are written by hand from the same evidence.
 
 Requires Python 3 and PyYAML.
-
-## Review site (for business analysts)
-
-`docs/` holds plain-language review pages generated from each pass; every page has a
-**Review this page** button that opens the review form (`.github/ISSUE_TEMPLATE/review.yml`)
-in this private repo, labelled `review`. The site is hosted inside the company network,
-not on GitHub Pages (Pages sites from a personal account are public).
-
-On the host (e.g. the Ryzen):
-
-```
-git clone https://github.com/yousafrind/semanticlayer && cd semanticlayer && git checkout build
-python3 -m venv .venv && .venv/bin/pip install -r requirements-docs.txt
-.venv/bin/mkdocs build -d site
-python3 -m http.server 8090 --bind 0.0.0.0 --directory site
-```
-
-Reviewers open `http://<host-ip>:8090` and need a GitHub account with access to this repo.
-After each pass: `python3 scripts/build_review_site.py`, commit `docs/`, then on the host
-`git pull && .venv/bin/mkdocs build -d site`.
