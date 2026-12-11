@@ -29,7 +29,8 @@ label:has(input[type=checkbox]) { flex-direction: row; align-items: center; }
 .k-join { background: #e8f6ef; color: #16794a; } .k-rule { background: #fdf2e3; color: #a45f00; } .k-report { background: #f1ecfb; color: #6b3fc0; }
 .k-metric { background: #fde8ef; color: #b0245a; } .k-note { background: #eef0f3; color: #4a5263; } .k-template { background: #e6f4f8; color: #0b6b85; }
 .status { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #eef0f3; white-space: nowrap; }
-.s-idea { background: #fff6dd; } .s-discuss { background: #e8f0fe; } .s-agreed, .s-built { background: #e3f5ec; color: var(--good); } .s-rejected { background: #fbe9e9; color: var(--bad); } .s-admin { background: #eef1fd; }
+.s-idea { background: #fff6dd; } .s-define { background: #f1ecfb; color: #6b3fc0; } .s-map { background: #e8f0fe; color: #2a56c6; } .s-check { background: #fdf2e3; color: #a45f00; }
+.s-approved, .s-published { background: #e3f5ec; color: var(--good); } .s-rejected { background: #fbe9e9; color: var(--bad); }
 .login { max-width: 360px; margin: 10vh auto; } .login h1 { margin: 0; }
 .explore { display: grid; grid-template-columns: 230px 1fr; gap: 16px; align-items: start; }
 .filters h3 { font-size: 12px; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
@@ -85,3 +86,33 @@ a.row:hover { background: #f8f9fd; }
 #toast { position: fixed; bottom: 20px; right: 20px; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; z-index: 99; }
 #toast.bad { background: var(--bad); }
 @media (max-width: 900px) { .explore, .item, .graphwrap { grid-template-columns: 1fr; } .editor { grid-template-columns: 1fr; } }
+
+.count { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; text-align: center; }
+.count.bad { background: var(--bad); }
+#who a { color: var(--ink); font-weight: 600; }
+.pipeline { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 12px 0 6px; }
+.stage { padding: 3px 10px; border-radius: 12px; background: #eef0f3; color: var(--muted); font-size: 12px; cursor: help; }
+.stage.done { background: #e3f5ec; color: var(--good); }
+.stage.on { background: var(--accent); color: #fff; font-weight: 600; }
+.arrow { color: var(--muted); }
+.waiting { margin: 4px 0 8px; }
+.warn { background: #fff6dd; border: 1px solid #f0c060; border-radius: 6px; padding: 6px 10px; margin: 6px 0; color: #7a5200; }
+.handoff { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: #f6f8fd; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.handoff input[name=note] { flex: 1; min-width: 240px; }
+.checks { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
+.checks summary { cursor: pointer; }
+.ctable, .utable { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 13px; }
+.ctable th, .ctable td, .utable th, .utable td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; vertical-align: top; }
+.ctable input.fill { width: 120px; border-color: #f0a020; }
+.sql summary { font-size: 11px; color: var(--accent); cursor: pointer; } .sql pre { font-size: 11px; max-width: 420px; overflow: auto; }
+.res { font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 9px; }
+.r-match { background: #e3f5ec; color: var(--good); } .r-mismatch { background: #fbe9e9; color: var(--bad); } .r-incomplete { background: #eef0f3; color: var(--muted); }
+.ckform { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; align-items: end; }
+.ckform .wide { grid-column: 1 / 5; } .ckform label { margin: 0; }
+.comment.handoff { background: #f6f8fd; border-radius: 6px; padding: 6px 8px; margin: 4px 0; }
+.inbox { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.row.unread .title { font-weight: 600; }
+.row.unread { background: #f8f9fd; }
+.guide { max-width: 980px; }
+.board { grid-template-columns: repeat(7, minmax(190px, 1fr)); }
+@media (max-width: 900px) { .inbox { grid-template-columns: 1fr; } .ckform { grid-template-columns: 1fr 1fr; } }

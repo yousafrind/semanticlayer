@@ -57,12 +57,31 @@ Requires Python 3 and PyYAML.
 
 ## Semantic Studio (shared workspace)
 
-`studio/` is a small web app for business people and analysts to build the layer together:
-explore every table, join, rule, report and metric; edit with Markdown (Mermaid diagrams,
-`[[page]]` links); comment, flag and give verdicts; brainstorm on a Kanban board; browse
-tables and joins as a graph. Every save is a revision and can be restored. The admin ticks
-items "Pick for Claude" and downloads them from **Export** as one Markdown bundle, which is
-turned into Datus files here.
+`studio/` is the web app where business people, BAs and data engineers build the layer together.
+Every definition moves through one pipeline, and each stage has an owner:
+
+| Stage | Owner | What happens |
+|---|---|---|
+| Idea | anyone | a question, definition, flow or brainstorm is raised |
+| Define | BA | business meaning written; the report or Excel with the true number named |
+| Map | data engineer | tables and joins linked; SQL written or a template picked; run for a test month |
+| Check | BA or department reviewer | report number vs SQL number recorded; match within tolerance (1% default) |
+| Approved | lead | exported to Claude, who builds the Datus files |
+| Published | – | in the Datus knowledge base (passes 1-3 are seeded here; templates start at Map) |
+
+**Move** hands an item to the next stage (optionally to a named person, with a note; a note is required to send
+back or reject) and notifies the new owner. **My work** shows what is waiting for you. `@name` in a comment or note
+notifies that person. Approval is never blocked, but the studio warns when an item is approved without a matching
+check, by someone who is not a BA, or by the person who ran the SQL. Roles: contributor, BA, data engineer,
+department reviewer, lead (leads manage people under **Users**). The in-app **How it works** page explains this to users.
+
+Also: Markdown pages with Mermaid diagrams (**+ Insert diagram** starters) and `[[page]]` links, full history with
+restore, comments/flags/verdicts, a graph of tables and joins, activity feed, and **Export** of approved items
+(with their checks, SQL and discussion) as one Markdown file for Claude.
+
+**Notifications:** in-app always. Each person chooses in their profile: email instantly, a daily digest (one
+email a day at `DIGEST_HOUR` listing what waits for them), or no email. Email needs an SMTP server: set
+`SMTP_*` in `docker-compose.yml` (password in an `.env` file). Without it, emails are skipped.
 
 Run it on a Gourmet server (needs Docker; no internet needed after the image is built):
 
@@ -70,11 +89,11 @@ Run it on a Gourmet server (needs Docker; no internet needed after the image is 
 git clone https://github.com/yousafrind/semanticlayer && cd semanticlayer && git checkout build
 docker compose up -d --build
 docker compose exec studio python manage.py seed                       # adds new pass outputs; rerun after each pass
-docker compose exec studio python manage.py adduser yousaf --admin     # asks for a password
+docker compose exec studio python manage.py adduser yousaf --role lead --email you@company
 ```
 
-Open `http://<server>:8090`. Add more people from **Users** (admins) or with `adduser`.
+Open `STUDIO_URL` (default port 8090) and add people under **Users** with their role and email.
 The data lives in one SQLite file in the `studio-data` volume: back it up.
-Without Docker: `pip install -r studio/requirements.txt`, then from `studio/`:
-`python manage.py seed`, `python manage.py adduser NAME --admin`,
-`uvicorn app:app --host 0.0.0.0 --port 8090`. Check: `python studio/test_app.py`.
+Without Docker: `pip install -r studio/requirements.txt`, then from `studio/`: `python manage.py seed`,
+`python manage.py adduser NAME --role lead`, `uvicorn app:app --host 0.0.0.0 --port 8090`.
+Check: `python studio/test_app.py` (runs the whole BA -> engineer -> BA -> lead flow, emails included).

@@ -1,6 +1,7 @@
 """Admin commands for Semantic Studio.
 
-  python studio/manage.py adduser USERNAME [--name "Full Name"] [--admin]   (asks for the password)
+  python studio/manage.py adduser USERNAME [--name "Full Name"] [--role ba|engineer|reviewer|lead|contributor] [--email a@b]
+  python studio/manage.py digest   send the daily digest emails now (the server also sends them daily at DIGEST_HOUR)
   python studio/manage.py seed     add pass outputs from this repo that the studio does not have yet (rerun after each pass)
 """
 import argparse
@@ -15,7 +16,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
-from app import add_user, connect, create_item as _create  # noqa: E402
+from app import add_user, connect, create_item as _create, send_digests  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 MODEL = REPO / 'subject/semantic_models/gssm_sql_server_replica/gssm_core.yml'
@@ -28,7 +29,8 @@ def seed(c):
 
     def create_item(_c, kind, title, body='', fields=None):
         if (kind, title) not in have:
-            _create(_c, kind, title, body, fields)
+            # pass outputs are already Datus files (published); templates still need running on the replica (map)
+            _create(_c, kind, title, body, fields, 'map' if kind == 'template' else 'published')
             have.add((kind, title))
             added[kind] += 1
 
@@ -87,7 +89,10 @@ def main():
     a = sub.add_parser('adduser')
     a.add_argument('username')
     a.add_argument('--name')
-    a.add_argument('--admin', action='store_true')
+    a.add_argument('--admin', action='store_true', help='same as --role lead')
+    a.add_argument('--role', choices=['contributor', 'ba', 'engineer', 'reviewer', 'lead'])
+    a.add_argument('--email')
+    sub.add_parser('digest', help='send the daily digest emails now')
     sub.add_parser('seed')
     args = p.parse_args()
     c = connect()
@@ -95,10 +100,12 @@ def main():
         pw = os.environ.get('STUDIO_PASSWORD') or getpass.getpass('Password (8+ characters): ')
         if len(pw) < 8:
             sys.exit('password must be at least 8 characters')
-        add_user(c, args.username, pw, args.name, args.admin)
+        add_user(c, args.username, pw, args.name, args.admin, args.role, args.email)
         print('added', args.username)
     elif args.cmd == 'seed':
         seed(c)
+    elif args.cmd == 'digest':
+        print('digests sent:', send_digests(c))
 
 
 if __name__ == '__main__':
