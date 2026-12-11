@@ -1,0 +1,36 @@
+id: 70ff8cdb8a0092880cef7820b419d677
+name: How much was ordered, delivered and still pending by route, pre-seller and product in November 2026 (GSSM)?
+sql: "SELECT\n  gv.Region AS region, gv.Zone AS zone, gv.Area AS area, gv.Territory AS territory,\n  d.DistributionCode,\
+  \ d.DistributionName,\n  rm.RouteId, rm.RouteName,\n  pre.EmployeeName AS PreSeller, pre.EmployeeCode AS PreSellerCode,\n\
+  \  ord.ProductName, ord.ProductCode,\n  COUNT(ord.OutletId) AS orderOutlets,\n  SUM(ord.saleOutlets) AS SaleOutlets,\n\
+  \  SUM(ord.orderQTY) AS orderQTY,\n  SUM(ord.saleQTY) AS DeliveredQTY,\n  SUM(ord.orderQTY - ISNULL(ord.saleQTY,\
+  \ 0)) AS PendingQTY,\n  ord.OrderDate AS orderDate\nFROM GeographicalAreaView gv\nJOIN Distribution d WITH (NOLOCK)\
+  \ ON d.TerritoryID = gv.TerritoryID\nJOIN distribution_BT dbt WITH (NOLOCK) ON dbt.distributionId = d.DistributionId\
+  \ AND dbt.businessId = 1\nJOIN RouteMaster rm WITH (NOLOCK) ON rm.DistributionId = d.DistributionId\nLEFT JOIN\
+  \ (\n  SELECT e.EmployeeName, e.EmployeeCode, em.RouteId\n  FROM PreSellerRoute em WITH (NOLOCK)\n  JOIN Employee\
+  \ e WITH (NOLOCK) ON e.EmployeeId = em.EmployeeId\n  WHERE em.Status = 1\n) pre ON pre.RouteId = rm.RouteId\n\
+  JOIN (\n  SELECT p.ProductCode, od.ProductId, p.ProductName, SUM(od.Quantity) AS orderQTY,\n         om.RouteID,\
+  \ om.OrderDate, om.OrderId, om.OutletId,\n         SUM(ISNULL(sale.saleQTY, 0)) AS saleQTY, COUNT(sale.OrderId)\
+  \ AS saleOutlets\n  FROM OrderMaster om WITH (NOLOCK)\n  JOIN OrderDetail od WITH (NOLOCK) ON od.OrderId = om.OrderId\n\
+  \  JOIN Products p WITH (NOLOCK) ON p.ProductID = od.ProductId\n  LEFT JOIN (\n    SELECT sd.ProductId, SUM(sd.Quantity)\
+  \ AS saleQTY, s.OrderId\n    FROM OutletSale s WITH (NOLOCK)\n    JOIN OutletSaleDetail sd WITH (NOLOCK) ON sd.OutletSaleId\
+  \ = s.OutletSaleId\n    WHERE s.businessId = 1\n    GROUP BY sd.ProductId, s.OrderId\n  ) sale ON sale.OrderId\
+  \ = om.OrderId AND sale.ProductId = od.ProductId\n  WHERE om.businessId = 1\n    AND om.OrderDate BETWEEN '2026-11-01'\
+  \ AND '2026-11-30'\n    AND om.OrderStatus <> 'Z'\n  GROUP BY p.ProductCode, od.ProductId, p.ProductName, om.RouteID,\
+  \ om.OrderId, om.OutletId, om.OrderDate\n) ord ON ord.RouteID = rm.RouteId\nWHERE (0 = 0 OR gv.RegionID = 0)\n\
+  \  AND (0 = 0 OR gv.ZoneID = 0)\n  AND (0 = 0 OR gv.AreaID = 0)\n  AND (0 = 0 OR d.DistributionId = 0)\n  AND\
+  \ (0 = 0 OR rm.RouteId = 0)\nGROUP BY gv.Region, gv.Zone, gv.Area, gv.Territory, d.DistributionCode, d.DistributionName,\n\
+  \         rm.RouteId, rm.RouteName, pre.EmployeeName, pre.EmployeeCode, ord.ProductName, ord.ProductCode,\n  \
+  \       dbt.businessId, ord.OrderDate\nORDER BY ord.OrderDate, gv.Region, gv.Zone, gv.Area;"
+summary: 'Orders booked vs delivered (sold) quantity by route, pre-seller and product Reproduces GSSM report sp_orderVsSaleReport
+  (procedure sp_orderVsSaleReport) An order is delivered by the OutletSale rows that carry its OrderId, and PendingQTY
+  = ordered - delivered Orders with OrderStatus ''Z'' are excluded, as in the report (meaning of ''Z'' not yet confirmed)
+  Geography filters: 0 means all Parameters: region_id=0, zone_id=0, area_id=0, distribution_id=0, route_id=0, from_date=2026-11-01,
+  to_date=2026-11-30, business_id=1. Built from template gssm_order_vs_sale. UNVERIFIED until it matches report
+  sp_orderVsSaleReport, 1-30 Nov 2026, business 1, all geography.'
+search_text: How much was ordered, delivered and still pending by route, pre-seller and product in November 2026
+  (GSSM)? Orders booked vs delivered (sold) quantity by route, pre-seller and product Reproduces GSSM report sp_orderVsSaleReport
+  (procedure sp_orderVsSaleReport)
+filepath: subject/sql_summaries/gssm_sql_server_replica__ref_how_much_was_ordered_delivered_and_still_pending_by_route_pr.yaml
+subject_tree: GSSM/Orders/Order vs sale
+tags: unverified,from-template,gssm_order_vs_sale

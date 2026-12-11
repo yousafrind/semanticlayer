@@ -5,7 +5,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const KIND_LABEL = { table: 'Table', join: 'Join', rule: 'Rule', report: 'Report', metric: 'Metric', template: 'SQL template', note: 'Note' };
+const KIND_LABEL = { table: 'Table', join: 'Join', rule: 'Rule', report: 'Report', metric: 'Metric', template: 'SQL template', query: 'Reference SQL', question: 'Open question', note: 'Note' };
 const STAGE_LABEL = { idea: 'Idea', define: 'Define', map: 'Map', check: 'Check', approved: 'Approved', published: 'Published', rejected: 'Rejected' };
 const ROLE_LABEL = { contributor: 'Contributor', ba: 'BA', engineer: 'Data engineer', reviewer: 'Department reviewer', lead: 'Lead' };
 const STAGE_HINT = {

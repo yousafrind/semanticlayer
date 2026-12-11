@@ -1,8 +1,8 @@
 -- Primary sale (company to customers) vs primary target for the CURRENT month, by variant and flavour
 -- Reproduces the live logic of GSSM report PrimaryVsTargetAchievment (procedure sp_PrimaryVsTargetAchievment_Sale2023)
 -- Source is SalesSummary_NRP: a current-month snapshot of ERP (NRP) orders, deliveries and targets per customer
--- and item, matched to GSSM products on Products.ProductCode = item_code. It has no date column: "current month"
--- is whatever the last load holds. GSSM DeliveryOrderPlant and DistributionPrimaryTarget are NOT used (that code is
+-- and item, matched to GSSM products on Products.ProductCode = item_code. It has a load time (InsertedDate) but no
+-- business date: "current month" is whatever the last load holds. GSSM DeliveryOrderPlant and DistributionPrimaryTarget are NOT used (that code is
 -- disabled in the procedure). Note that Sale_Summary_Regions does use DeliveryOrderPlant for its primary quantity.
 -- National view (region_id = 0 and distribution_id = 0): all ERP customers, products 299 and 300 also excluded.
 -- Region or distribution view: only customers whose code is a GSSM distribution code in that geography.

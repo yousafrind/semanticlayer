@@ -1,0 +1,38 @@
+id: 4d73ba7f21dc9c760030c0543bb2d6fa
+name: What was Kreamy secondary sale vs target in November 2026 by variant and flavour?
+sql: "WITH geo AS (\n  SELECT d.DistributionId\n  FROM Distribution d WITH (NOLOCK)\n  JOIN GeographicalArea gt\
+  \ WITH (NOLOCK) ON gt.GeoId = d.TerritoryID\n  JOIN GeographicalArea ga WITH (NOLOCK) ON ga.GeoId = gt.GeoSuperId\n\
+  \  JOIN GeographicalArea gz WITH (NOLOCK) ON gz.GeoId = ga.GeoSuperId\n  JOIN GeographicalArea gr WITH (NOLOCK)\
+  \ ON gr.GeoId = gz.GeoSuperId\n  WHERE (0 = 0 OR gr.GeoId = 0)\n    AND (0 = 0 OR gz.GeoId = 0)\n    AND (0 =\
+  \ 0 OR ga.GeoId = 0)\n    AND (0 = 0 OR d.DistributionId = 0)\n),\nsale AS (\n  SELECT od.ProductId, SUM(od.Quantity)\
+  \ AS saleQTY, COUNT(DISTINCT os.OutletId) AS outlets\n  FROM OutletSale os WITH (NOLOCK)\n  JOIN geo ON geo.DistributionId\
+  \ = os.DistributionId\n  JOIN OutletSaleDetail od WITH (NOLOCK) ON os.OutletSaleId = od.OutletSaleId\n  WHERE\
+  \ CAST(os.CreationDate AS date) BETWEEN '2026-11-01' AND EOMONTH('2026-11-01')\n    AND os.businessId = 2\n  GROUP\
+  \ BY od.ProductId\n),\ntarget AS (\n  SELECT od.ProductId, SUM(od.Quantity) AS targetQTY\n  FROM DistributionTarget\
+  \ os WITH (NOLOCK)\n  JOIN geo ON geo.DistributionId = os.DistributionId\n  JOIN DistributionTargetDetail od WITH\
+  \ (NOLOCK) ON os.DistributionTargetId = od.DistributionTargetId\n  WHERE os.TargetMonth = '2026-11-01' AND os.TargetStatus\
+  \ = 1\n  GROUP BY od.ProductId\n)\nSELECT\n  pv.VariantID, pv.VariantDesc + ' ' + pt.ProductTypeDesc AS VariantDesc,\n\
+  \  pf.FlavourID, pf.FlvDesc,\n  SUM(ISNULL(t.targetQTY, 0)) AS targetQTY,\n  SUM(ISNULL(s.saleQTY, 0)) AS saleQTY,\n\
+  \  CASE WHEN SUM(ISNULL(t.targetQTY, 0)) = 0 THEN NULL\n       ELSE ROUND(100.0 * SUM(ISNULL(s.saleQTY, 0)) /\
+  \ SUM(t.targetQTY), 1) END AS achievementPct\nFROM Products p WITH (NOLOCK)\nJOIN ProductFlavors pf ON pf.FlavourID\
+  \ = p.FlavourID\nJOIN ProductVariant pv ON pv.VariantID = p.VariantID AND pv.businessId = 2\nJOIN ProductTypes\
+  \ pt ON pt.ProductTypeID = p.ProductTypeID\nLEFT JOIN sale s ON s.ProductId = p.ProductID AND p.ActiveStatus =\
+  \ 1 AND p.ProductID NOT IN (299, 300)\nLEFT JOIN target t ON t.ProductId = p.ProductID\nGROUP BY pv.VariantID,\
+  \ pv.VariantDesc, pt.ProductTypeDesc, pf.FlavourID, pf.FlvDesc\nHAVING SUM(ISNULL(t.targetQTY, 0)) > 0 OR SUM(ISNULL(s.saleQTY,\
+  \ 0)) > 0\nORDER BY pv.VariantID, pf.FlavourID;"
+summary: 'Secondary sale (distributions to outlets) vs secondary target for one month, by variant and flavour Core
+  of GSSM report SecondaryVsTargetAchievment (procedure sp_SecondaryVsTargetAchievment) Secondary sale = OutletSaleDetail.Quantity
+  on OutletSale rows created in the month, active products, excluding ProductID 299 and 300 (as the report does)
+  Secondary target = DistributionTargetDetail.Quantity on targets with TargetMonth = first day of the month and
+  TargetStatus = 1 Differences from the report: the report is month-to-date with the target prorated by working
+  days, and it ADDS ERP (NRP) sales and targets for customers that are not GSSM distributions (table SalesSummary_NRP,
+  matched on Products.ProductCode = item_code). This template is the GSSM part only. month_start is the first day
+  of the month, e.g. 2026-11-01. Geography filters: 0 means all. Parameters: region_id=0, zone_id=0, area_id=0,
+  distribution_id=0, month_start=2026-11-01, business_id=2. Built from template gssm_secondary_vs_target. UNVERIFIED
+  until it matches report SecondaryVsTargetAchievment for Nov 2026, business 2.'
+search_text: What was Kreamy secondary sale vs target in November 2026 by variant and flavour? Secondary sale (distributions
+  to outlets) vs secondary target for one month, by variant and flavour Core of GSSM report SecondaryVsTargetAchievment
+  (procedure sp_SecondaryVsTargetAchievment)
+filepath: subject/sql_summaries/gssm_sql_server_replica__ref_what_was_kreamy_secondary_sale_vs_target_in_november_2026_by.yaml
+subject_tree: GSSM/Targets/Secondary vs target
+tags: unverified,from-template,gssm_secondary_vs_target

@@ -93,7 +93,7 @@ def build(proc_dir, db, joins_csv):
              'ai_context': {'instructions':
                             'Built from the 363 GSSM report-server procedures and the live schema. '
                             'Relationships are joins used by 3+ production reports, not guesses from column names. '
-                            'Business (A1/A2) scope comes from the *_BT bridge tables joined with businessId = @businessId; '
+                            'Business scope (1 = GSSM, 2 = Kreamy, table businessTypes) comes from the *_BT bridge tables joined with businessId = @businessId; '
                             'most tables have no businessId column of their own. T-SQL dialect (TOP, GETDATE()). '
                             'No metrics yet: compute from reference SQL until verified metrics are added.'},
              'datasets': datasets, 'relationships': rels, 'metrics': []}

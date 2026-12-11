@@ -1,0 +1,34 @@
+id: da883bb9af565a9069dc864d452a7d3d
+name: What stock did distributions in region 4 hold by product type on 30 November 2026 (GSSM)?
+sql: "SELECT\n  R.GTitle AS Region, RSM.EmployeeCode AS RSMID, RSM.EmployeeName AS RSM,\n  A.GTitle AS Area, ASM.EmployeeCode\
+  \ AS ASMID, ASM.EmployeeName AS ASM,\n  T.GTitle AS Territory,\n  DS.DistributionId, D.DistributionCode, D.DistributionName,\n\
+  \  PT.ProductTypeID, PT.ProductTypeDesc,\n  SUM(DS.ClosingQty) AS StockQty\nFROM Distribution D\nJOIN distribution_BT\
+  \ dbt ON D.DistributionId = dbt.distributionId AND dbt.businessId = 1\nLEFT JOIN DistributionStock DS ON D.DistributionId\
+  \ = DS.DistributionId\nJOIN Products P ON DS.ProductId = P.ProductID\nJOIN products_BT pbt ON P.ProductID = pbt.productId\
+  \ AND pbt.businessId = 1\nJOIN ProductTypes PT ON P.ProductTypeID = PT.ProductTypeID\nJOIN GeographicalArea T\
+  \ ON D.TerritoryID = T.GeoId\nJOIN GeographicalArea A ON T.GeoSuperId = A.GeoId\nJOIN GeographicalArea Z ON A.GeoSuperId\
+  \ = Z.GeoId\nJOIN GeographicalArea R ON Z.GeoSuperId = R.GeoId\nLEFT JOIN (\n  SELECT E.EmployeeCode, E.EmployeeName,\
+  \ GM.GeoId, MAX(GM.EmployeeId) AS EmployeeId\n  FROM GeoMapping GM JOIN Employee E ON GM.EmployeeId = E.EmployeeId\n\
+  \  WHERE GM.businessId = 1 AND GM.Status = 1 AND E.DesignationID = 1\n  GROUP BY E.EmployeeCode, E.EmployeeName,\
+  \ GM.GeoId\n) RSM ON R.GeoId = RSM.GeoId\nLEFT JOIN (\n  SELECT E.EmployeeCode, E.EmployeeName, GM.GeoId, MAX(GM.EmployeeId)\
+  \ AS EmployeeId\n  FROM GeoMapping GM JOIN Employee E ON GM.EmployeeId = E.EmployeeId\n  WHERE GM.businessId =\
+  \ 1 AND GM.Status = 1 AND E.DesignationID = 5\n  GROUP BY E.EmployeeCode, E.EmployeeName, GM.GeoId\n) ASM ON A.GeoId\
+  \ = ASM.GeoId\nWHERE R.GeoId = 4\n  AND (Z.GeoId = 0 OR 0 = 0)\n  AND (A.GeoId = 0 OR 0 = 0)\n  AND (D.DistributionId\
+  \ = 0 OR 0 = 0)\n  AND D.ActiveStatus = 1\n  AND P.ActiveStatus = 1\n  AND CAST(DS.TransactionDate AS date) <=\
+  \ '2026-11-30'\nGROUP BY R.GTitle, RSM.EmployeeCode, RSM.EmployeeName, A.GTitle, ASM.EmployeeCode, ASM.EmployeeName,\n\
+  \         T.GTitle, DS.DistributionId, D.DistributionCode, D.DistributionName, PT.ProductTypeID, PT.ProductTypeDesc;"
+summary: 'Stock held at distributions by product type, with the regional (RSM) and area (ASM) managers Reproduces
+  GSSM report Stock_Distribution (procedure Stock_Distribution) StockQty = SUM(DistributionStock.ClosingQty) over
+  rows with TransactionDate on or before as_of_date, exactly as the report does. OPEN: confirm DistributionStock
+  keeps one current row per distribution and product. If it keeps a row per day this sum overstates stock. The report''s
+  per-employee access filter (getEmployeedistribution_Right) is left out: this returns all distributions. Active
+  distributions and active products only. zone_id, area_id, distribution_id: 0 means all. Parameters: region_id=4,
+  zone_id=0, area_id=0, distribution_id=0, as_of_date=2026-11-30, business_id=1. Built from template gssm_distribution_stock.
+  UNVERIFIED until it matches report Stock_Distribution, region 4, as of 30 Nov 2026, business 1 (rename the region
+  once Q8 gives its name).'
+search_text: What stock did distributions in region 4 hold by product type on 30 November 2026 (GSSM)? Stock held
+  at distributions by product type, with the regional (RSM) and area (ASM) managers Reproduces GSSM report Stock_Distribution
+  (procedure Stock_Distribution)
+filepath: subject/sql_summaries/gssm_sql_server_replica__ref_what_stock_did_distributions_in_region_4_hold_by_product_typ.yaml
+subject_tree: GSSM/Stock/Distribution stock
+tags: unverified,from-template,gssm_distribution_stock

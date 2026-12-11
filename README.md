@@ -31,7 +31,7 @@ for a fixed test month before they are marked `verified`.
 | 2 | `subject/semantic_models/gssm_sql_server_replica/gssm_core.yml` | tables the reports use, live columns, pass 1 joins | done |
 | 3 | `knowledge/` + department `AGENTS.md` | business scope (`_BT` tables), geography, views, report catalogue | done |
 | 4 | `templates/` + `knowledge/gssm-sales-definitions.md` | live logic of 5 core reports | done (not yet run on the replica) |
-| 5 | `subject/sql_summaries/` | top reports at a fixed month | next |
+| 5 | `subject/sql_summaries/` | 9 question+SQL pairs rendered from the templates (Nov 2026; business 1 GSSM and 2 Kreamy) | drafted, unverified |
 | 6 | metrics | one per top report | |
 | 7 | gauntlet | report outputs for the test month | |
 
@@ -49,7 +49,13 @@ python3 scripts/build_gssm_model.py raw/procedure_sql raw/semantic_raw.db eviden
         subject/semantic_models/gssm_sql_server_replica/gssm_core.yml
 python3 scripts/build_catalogue.py raw/procedure_sql raw/semantic_raw.db knowledge/gssm-report-catalogue.md
 python3 scripts/check_templates.py raw/semantic_raw.db      # Datus-valid, T-SQL parses, tables/columns exist
+python3 scripts/build_reference_sql.py                      # pass 5: reference SQL from the templates
 ```
+
+`scripts/gssm_discovery.sql` is a read-only script for the GSSM replica that answers the open questions in
+`AGENTS.md` (businesses, view definitions, order status codes, stock table grain, NRP freshness, the two primary
+sources, excluded products, region names). The studio seed turns each of its questions, and each reference SQL
+pair, into an item waiting for the data engineer.
 
 `AGENTS.md` and the other `knowledge/` files are written by hand from the same evidence.
 

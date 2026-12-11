@@ -1,0 +1,35 @@
+id: b1b1b5bd7ddc890e2d2b737ed87ac632
+name: How is primary sale tracking against the primary target this month, nationally, by variant and flavour?
+sql: "SELECT\n  pv.VariantID, pv.VariantDesc + ' ' + pt.ProductTypeDesc AS VariantDesc,\n  pf.FlavourID, pf.FlvDesc,\n\
+  \  SUM(np.current_year_target) AS fullMonthTargetQTY,\n  SUM(np.c_month_delivered_qty) AS saleQTY,\n  SUM(np.c_month_pending_qty)\
+  \ AS mtdPendingQTY,\n  SUM(np.yesterday_delivered_qty) AS lastDaySale,\n  SUM(np.l_year_month_delivered_qty) AS\
+  \ lastYearSaleQTY,\n  CASE WHEN SUM(np.current_year_target) = 0 THEN NULL\n       ELSE ROUND(100.0 * SUM(np.c_month_delivered_qty)\
+  \ / SUM(np.current_year_target), 1) END AS fullMonthAchievementPct\nFROM SalesSummary_NRP np\nJOIN Products p\
+  \ ON p.ProductCode = np.item_code\nJOIN ProductFlavors pf ON pf.FlavourID = p.FlavourID\nJOIN ProductVariant pv\
+  \ ON p.VariantID = pv.VariantID\nJOIN ProductTypes pt ON pt.ProductTypeID = p.ProductTypeID\nWHERE p.ProductID\
+  \ NOT IN (109, 110, 111, 112, 89, 90, 91, 92, 93, 94, 95, 96, 97, 107, 293, 294, 295, 296)\n  AND (\n    (0 =\
+  \ 0 AND 0 = 0 AND p.ProductID NOT IN (299, 300))\n    OR np.customer IN (\n      SELECT d.DistributionCode\n \
+  \     FROM Distribution d\n      JOIN GeographicalArea gt WITH (NOLOCK) ON gt.GeoId = d.TerritoryID\n      JOIN\
+  \ GeographicalArea ga WITH (NOLOCK) ON ga.GeoId = gt.GeoSuperId\n      JOIN GeographicalArea gz WITH (NOLOCK)\
+  \ ON gz.GeoId = ga.GeoSuperId\n      JOIN GeographicalArea gr WITH (NOLOCK) ON gr.GeoId = gz.GeoSuperId\n    \
+  \  WHERE (0 <> 0 OR 0 <> 0)\n        AND (0 = 0 OR gr.GeoId = 0)\n        AND (0 = 0 OR d.DistributionId = 0)\n\
+  \    )\n  )\nGROUP BY pv.VariantID, pv.VariantDesc, pf.FlavourID, pf.FlvDesc, pt.ProductTypeID, pt.ProductTypeDesc\n\
+  ORDER BY CASE pt.ProductTypeID WHEN 1 THEN 1 WHEN 3 THEN 2 WHEN 4 THEN 3 ELSE 99 END, pv.VariantID, pf.FlavourID;"
+summary: 'Primary sale (company to customers) vs primary target for the CURRENT month, by variant and flavour Reproduces
+  the live logic of GSSM report PrimaryVsTargetAchievment (procedure sp_PrimaryVsTargetAchievment_Sale2023) Source
+  is SalesSummary_NRP: a current-month snapshot of ERP (NRP) orders, deliveries and targets per customer and item,
+  matched to GSSM products on Products.ProductCode = item_code. It has a load time (InsertedDate) but no business
+  date: "current month" is whatever the last load holds. GSSM DeliveryOrderPlant and DistributionPrimaryTarget are
+  NOT used (that code is disabled in the procedure). Note that Sale_Summary_Regions does use DeliveryOrderPlant
+  for its primary quantity. National view (region_id = 0 and distribution_id = 0): all ERP customers, products 299
+  and 300 also excluded. Region or distribution view: only customers whose code is a GSSM distribution code in that
+  geography. The report shows targetQTY prorated as current_year_target / total working days * working days elapsed.
+  this template returns the full-month target in fullMonthTargetQTY. Parameters: region_id=0, distribution_id=0.
+  Built from template gssm_primary_vs_target. UNVERIFIED until it matches report PrimaryVsTargetAchievment, current
+  month, all regions (compare full-month target and month-to-date sale).'
+search_text: How is primary sale tracking against the primary target this month, nationally, by variant and flavour?
+  Primary sale (company to customers) vs primary target for the CURRENT month, by variant and flavour Reproduces
+  the live logic of GSSM report PrimaryVsTargetAchievment (procedure sp_PrimaryVsTargetAchievment_Sale2023)
+filepath: subject/sql_summaries/gssm_sql_server_replica__ref_how_is_primary_sale_tracking_against_the_primary_target_this.yaml
+subject_tree: GSSM/Targets/Primary vs target
+tags: unverified,from-template,gssm_primary_vs_target

@@ -27,7 +27,7 @@ OPEN: which of the two the business treats as the official primary number.
 A current-month snapshot from the ERP (NRP) per `customer` and `item_code`: order, delivered and
 pending quantity for the last five days, the current month (`c_month_*`), the same month last
 year (`l_year_month_*`) and targets (`current_year_target`, `previous_year_target`).
-It has no date column: it always means "now".
+It has a load time (`InsertedDate`) but no business date: it always means "as of the last load".
 - Match to GSSM products on `Products.ProductCode = SalesSummary_NRP.item_code`.
 - Match to distributions on `Distribution.DistributionCode = SalesSummary_NRP.customer`.
   Customers that are not GSSM distributions are other ERP customers (e.g. direct or key accounts).

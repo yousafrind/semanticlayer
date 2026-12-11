@@ -1,0 +1,39 @@
+id: 1f670cdda565473ff51704a33a3f74b1
+name: What were secondary and primary sale quantities by region in November 2026 for GSSM (business 1)?
+sql: "SELECT\n  CASE WHEN R.GeoId IN (4, 1296, 2, 1375, 1080) THEN 1\n       WHEN R.GeoId IN (1, 960, 890, 6) THEN\
+  \ 2\n       WHEN R.GeoId IN (5, 831, 7) THEN 3 END AS sorting,\n  R.GeoId AS RegionID,\n  R.GTitle AS Region,\n\
+  \  ISNULL(M.EmployeeCode, 'N/A') AS EmployeeCode,\n  ISNULL(M.EmployeeName, 'N/A') AS EmployeeName,\n  ROUND(SUM(ISNULL(S.PQty,\
+  \ 0)), 0) AS PQty,\n  ROUND(SUM(ISNULL(S.SQty, 0)), 0) AS SQty,\n  SUM(CASE WHEN S.OutletId > 0 THEN 1 END) AS\
+  \ NoOfOutlets\nFROM Distribution D WITH (NOLOCK)\nJOIN distribution_BT dbt ON dbt.distributionId = D.DistributionId\
+  \ AND dbt.businessId = 1\nJOIN GeographicalArea T WITH (NOLOCK) ON D.TerritoryID = T.GeoId\nJOIN GeographicalArea\
+  \ A WITH (NOLOCK) ON T.GeoSuperId = A.GeoId\nJOIN GeographicalArea Z WITH (NOLOCK) ON A.GeoSuperId = Z.GeoId\n\
+  JOIN GeographicalArea R WITH (NOLOCK) ON Z.GeoSuperId = R.GeoId\nLEFT JOIN (\n  SELECT E.EmployeeCode, E.EmployeeName,\
+  \ GM.GeoId, MAX(GM.EmployeeId) AS EmployeeId\n  FROM GeoMapping GM WITH (NOLOCK)\n  JOIN Employee E WITH (NOLOCK)\
+  \ ON GM.EmployeeId = E.EmployeeId\n  WHERE E.EStatus = 1 AND GM.Status = 1 AND E.DesignationID = 1\n  GROUP BY\
+  \ E.EmployeeCode, E.EmployeeName, GM.GeoId\n) M ON R.GeoId = M.GeoId\nLEFT JOIN (\n  SELECT M.OutletId, rm.DistributionId,\
+  \ SUM(Dt.Quantity) AS SQty, 0 AS PQty\n  FROM OutletSale M WITH (NOLOCK)\n  JOIN dbo.fn_Outlets(1) o ON o.OutletId\
+  \ = M.OutletId\n  JOIN OutletSaleDetail Dt WITH (NOLOCK) ON M.OutletSaleId = Dt.OutletSaleId\n  JOIN RouteMaster\
+  \ rm WITH (NOLOCK) ON M.RouteId = rm.RouteId\n  WHERE CAST(M.CreationDate AS date) BETWEEN '2026-11-01' AND '2026-11-30'\n\
+  \  GROUP BY M.OutletId, rm.DistributionId\n  UNION ALL\n  SELECT M.OutletId, rm.DistributionId, SUM(Sc.SchemQty)\
+  \ AS SQty, 0 AS PQty\n  FROM OutletSale M WITH (NOLOCK)\n  JOIN OutletSaleScheme Sc WITH (NOLOCK) ON M.OutletSaleId\
+  \ = Sc.OutletSaleId\n  JOIN RouteMaster rm WITH (NOLOCK) ON M.RouteId = rm.RouteId\n  WHERE CAST(M.CreationDate\
+  \ AS date) BETWEEN '2026-11-01' AND '2026-11-30'\n    AND ISNULL(Sc.SchemQty, 0) > 0\n  GROUP BY M.OutletId, rm.DistributionId\n\
+  \  UNION ALL\n  SELECT 0 AS OutletId, P.DistributionID, 0 AS SQty, SUM(Pd.Qty) AS PQty\n  FROM DeliveryOrderPlant\
+  \ P WITH (NOLOCK)\n  JOIN DeliveryOrderPlantDtl Pd WITH (NOLOCK) ON P.DOID = Pd.DOID\n  WHERE Pd.ItemID NOT IN\
+  \ (109, 110, 111, 112)\n    AND CAST(P.ApprovalDate AS date) BETWEEN '2026-11-01' AND '2026-11-30'\n    AND P.businessId\
+  \ = 1\n  GROUP BY P.DistributionID\n) S ON D.DistributionId = S.DistributionId\nWHERE R.GeoSuperId = 0\nGROUP\
+  \ BY R.GeoId, R.GTitle, M.EmployeeCode, M.EmployeeName\nHAVING ROUND(SUM(ISNULL(S.SQty, 0)), 0) > 0 OR ROUND(SUM(ISNULL(S.PQty,\
+  \ 0)), 0) > 0\nORDER BY sorting, R.GeoId;"
+summary: 'Secondary and primary sale quantity by region, with the regional manager (RSM) Reproduces GSSM report
+  Sale_Summary_Regions (procedure Sale_Summary_Regions) SQty = units sold to outlets (OutletSaleDetail.Quantity)
+  plus free scheme units (OutletSaleScheme.SchemQty) PQty = units in plant delivery orders approved in the period,
+  excluding ItemID 109-112 NoOfOutlets = outlet-distribution pairs with a sale (as the report counts it) geo_super_id
+  is the parent of the regions to list (the report passes 0 for all regions) Parameters: geo_super_id=0, from_date=2026-11-01,
+  to_date=2026-11-30, business_id=1. Built from template gssm_sale_summary_by_region. UNVERIFIED until it matches
+  report Sale_Summary_Regions, 1-30 Nov 2026, business 1, all regions.'
+search_text: What were secondary and primary sale quantities by region in November 2026 for GSSM (business 1)? Secondary
+  and primary sale quantity by region, with the regional manager (RSM) Reproduces GSSM report Sale_Summary_Regions
+  (procedure Sale_Summary_Regions)
+filepath: subject/sql_summaries/gssm_sql_server_replica__ref_what_were_secondary_and_primary_sale_quantities_by_region_in.yaml
+subject_tree: GSSM/Sales/By region
+tags: unverified,from-template,gssm_sale_summary_by_region

@@ -29,8 +29,9 @@ def seed(c):
 
     def create_item(_c, kind, title, body='', fields=None):
         if (kind, title) not in have:
-            # pass outputs are already Datus files (published); templates still need running on the replica (map)
-            _create(_c, kind, title, body, fields, 'map' if kind == 'template' else 'published')
+            # pass outputs are already Datus files (published); templates, reference SQL and open questions
+            # still need running on the replica, so they wait with the data engineer (map)
+            _create(_c, kind, title, body, fields, 'map' if kind in ('template', 'query', 'question') else 'published')
             have.add((kind, title))
             added[kind] += 1
 
@@ -79,8 +80,38 @@ def seed(c):
         create_item(c, 'template', notes[0], ''.join('- ' + n + '\n' for n in notes[1:]) + '\n```sql\n' + sql.strip() + '\n```',
                     {'file': f'templates/{f.name}', 'source_report': report.group(1) if report else '',
                      'parameters': ', '.join(dict.fromkeys(re.findall(r'{{\s*(\w+)\s*}}', text)))})
+    for f in sorted((REPO / 'subject/sql_summaries').glob('*__ref_*.yaml')):
+        d = yaml.safe_load(f.read_text())
+        summary = d['summary']
+        params = re.search(r'Parameters: (.*?)\. Built from', summary)
+        compare = re.search(r'UNVERIFIED until it matches report (.*)\.$', summary)
+        body = (f"{summary}\n\n**To verify:** run this on the replica, open the report **{compare.group(1) if compare else '?'}** "
+                f"on the report server with the same parameters, and record both numbers as a check below.\n\n```sql\n{d['sql']}\n```")
+        _id = create_item(c, 'query', d['name'], body,
+                          {'template': d['tags'].split(',')[-1], 'parameters': params.group(1) if params else '',
+                           'test_month': '2026-11' if '2026-11' in d['sql'] else 'current month',
+                           'compare_with': compare.group(1) if compare else '', 'file': f'subject/sql_summaries/{f.name}'})
+    for title, sql in discovery_sections(REPO / 'scripts/gssm_discovery.sql'):
+        create_item(c, 'question', title,
+                    '**Data engineer:** run the SQL below on the GSSM replica and paste the result (or a summary) as a comment, '
+                    'then Move to **Define**.\n\n**BA:** write the conclusion in the *answer* field and Move on; once approved, '
+                    'Claude updates the knowledge files and AGENTS.md.\n\n```sql\n' + sql + '\n```',
+                    {'answer': '', 'source': 'scripts/gssm_discovery.sql'})
     c.commit()
     print('added', dict(added) or 'nothing new')
+
+
+def discovery_sections(path):
+    """Split the discovery script into one open question per Qn (Q1a and Q1b belong to Q1)."""
+    sections, cur = {}, None
+    for line in path.read_text().splitlines():
+        m = re.match(r'-- (Q\d+)[a-z]?\. (.*)', line)
+        if m:
+            cur = m.group(1)
+            sections.setdefault(cur, {'title': f'Open question {cur}: {m.group(2)}', 'sql': []})
+        if cur:
+            sections[cur]['sql'].append(line)
+    return [(s['title'], '\n'.join(s['sql']).strip()) for s in sections.values()]
 
 
 def main():

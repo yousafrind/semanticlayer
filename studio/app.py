@@ -42,6 +42,8 @@ KINDS = {
     'report': ['procedure', 'area', 'parameters', 'main_tables', 'notes'],
     'metric': ['expression', 'time_column', 'unit', 'source_report', 'test_month', 'expected_value'],
     'template': ['file', 'source_report', 'parameters'],
+    'query': ['template', 'parameters', 'test_month', 'compare_with', 'file'],
+    'question': ['answer', 'source'],
     'note': [],
 }
 ROLES = ['contributor', 'ba', 'engineer', 'reviewer', 'lead']

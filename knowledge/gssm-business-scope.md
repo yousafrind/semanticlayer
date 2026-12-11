@@ -64,9 +64,14 @@ outlet mapping.
 
 ## Which business is which
 
-| businessId | Business |
-|---|---|
-| 1 | OPEN: default in 122 procedures; confirm whether this is A1 Beverages |
-| 2 | OPEN: default in 2 procedures |
+Business names are in the table `businessTypes` (`businessId`, `businessName`, `parentId`, `status`).
+Rows seen in the schema dump:
 
-Until this is confirmed, ask which business the user means instead of assuming one.
+| businessId | businessName | parentId | Meaning |
+|---|---|---|---|
+| 1 | GSSM | 0 | the main GSSM business (default in 122 procedures) |
+| 2 | Kreamy | 1 | Kreamy, set up under GSSM (the Kreamy reports in the catalogue) |
+
+The dump held sample rows only: `scripts/gssm_discovery.sql` lists the full table to confirm there are no others.
+GSSM businesses are not the ERP's A1 Beverages / A2 Bakery split; do not map one onto the other without confirmation.
+If the user does not say which business, use 1 (GSSM) and say so, or ask when Kreamy could be meant.

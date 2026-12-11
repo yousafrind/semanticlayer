@@ -11,7 +11,8 @@ match them before writing new logic.
    a report procedure: most write a usage row first and fail on the replica.
 2. **Scope to one business.** Follow `knowledge/gssm-business-scope.md`: master tables through
    their `_BT` bridge (`businessId = @businessId`, usually `status = 1`), transaction tables on
-   their own `businessId`. If the user has not said which business, ask.
+   their own `businessId`. Business 1 = GSSM (main), 2 = Kreamy (table `businessTypes`).
+   If the user has not said which business, use 1 and say so, or ask when Kreamy could be meant.
 3. **Use the standard geography.** Region > Zone > Area > Territory > Distribution > Route >
    Outlet, as in `knowledge/gssm-geography.md`, or `GeographicalAreaView`.
 4. **Use the known joins.** Relationships in `gssm_core` come from production reports; prefer
@@ -38,7 +39,7 @@ match them before writing new logic.
 
 ## Open items
 
-- Which `businessId` is A1 Beverages and which is A2 Bakery.
+- Confirm `businessTypes` has no businesses beyond 1 (GSSM) and 2 (Kreamy).
 - Definitions of `fn_Outlets`, `GeographicalAreaView`, `OutletMapView`.
 - Which primary-sale source is official; what `OrderStatus` codes mean; whether
   `DistributionStock` keeps one row per day.
